@@ -4,7 +4,7 @@
 
 ## Что к чему
 
-Ядро для проекта **VLN (Virtual LAN over Network)** — системы объединения устройств в единую локальную сеть через интернет (аля hamachi/radminVPN и тп). `vln-core` принимает и пересылает кадры среди подключенных агентов — [`vln-core`](https://github.com/anCreny/vln-core).
+Ядро для проекта **VLN (Virtual LAN over Network)** — системы объединения устройств в единую локальную сеть через интернет (аля hamachi/radminVPN и тп). `vln-core` принимает и пересылает кадры среди подключенных агентов — [`vln-agent`](https://github.com/anCreny/vln-agent).
 
 ## Как это устроено
 
