@@ -2,6 +2,7 @@ package core
 
 import (
 	"log/slog"
+	"main/internal/events"
 	"net"
 	"sync"
 
@@ -18,16 +19,19 @@ type Core struct {
 	virtualNetwork VirtualNetworkModule
 	linkKey        LinkKeyModule
 
+	eventWriter events.EventWriter
+
 	mtu int
 
 	logger *slog.Logger
 }
 
-func New(virtualNetwork VirtualNetworkModule, linkKey LinkKeyModule, mtu int, logger *slog.Logger) *Core {
+func New(virtualNetwork VirtualNetworkModule, linkKey LinkKeyModule, eventWriter events.EventWriter, mtu int, logger *slog.Logger) *Core {
 	return &Core{
 		virtualNetwork: virtualNetwork,
 		mtu:            mtu,
 		linkKey:        linkKey,
+		eventWriter:    eventWriter,
 		logger:         logger.With("author", SlogAuthor),
 		agents:         make(map[[6]byte]chan ethernet.Frame),
 	}

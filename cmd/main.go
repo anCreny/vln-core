@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"main/internal/config"
 	"main/internal/core"
+	"main/internal/events"
 	linkkey "main/internal/modules/link-key"
 	virtualnetwork "main/internal/modules/virtual-network"
 	"os"
@@ -40,7 +41,7 @@ func main() {
 
 	if debug {
 		level.Set(slog.LevelDebug)
-		logger.Info("включены отладочные логи")
+		logger.Info("включен режим отладки")
 	}
 
 	logger.Info(fmt.Sprintf("для всех подключаемых агентов будет выставлен mtu = %d", mtu))
@@ -51,7 +52,13 @@ func main() {
 
 	logger.Info("сформирована виртуальная сеть", slog.String("network", virtualNetworkModule.Network.String()))
 
-	core := core.New(virtualNetworkModule, linkKeyModule, mtu, logger)
+	// создаем систему событий
+	eventSystem := events.New(logger)
+
+	// ядро только генерирует события, поэтому ему отправляем только писателя
+	coreEventWriter := eventSystem.Writer()
+
+	core := core.New(virtualNetworkModule, linkKeyModule, coreEventWriter, mtu, logger)
 
 	if err := core.ListenTCPConnect(port); err != nil {
 		logger.Error("произошла ошибка при старте прослушивания TCP подключений", slog.Any("error", err))
@@ -67,6 +74,4 @@ func main() {
 	core.Close()
 
 	logger.Info("ядро остановлено")
-
-	os.Exit(0)
 }

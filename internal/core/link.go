@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"main/internal/events"
 	"net"
 	"strconv"
 	"time"
@@ -182,8 +183,13 @@ func (c *Core) processLink(tcpConn net.Conn) {
 	}
 
 	// сначала регистрируем прослушивание и запись
-
 	streamCh := make(chan ethernet.Frame, StreamBuffer)
+
+	// заранее формируем события, которые будем отправлять
+	agentSendFrameEvent := events.NewAgentSendFrameEvent(linkRequest.MAC.String())
+	agentReceiveFrameEvent := events.NewAgentReceiveFrameEvent(linkRequest.MAC.String())
+	agentConnectedEvent := events.NewAgentConnectedEvent(linkRequest.MAC.String(), virtualIP)
+	agentDisconnectedEvent := events.NewAgentDisconnectedEvent(linkRequest.MAC.String())
 
 	// запись
 	c.agentsWg.Add(1)
@@ -208,6 +214,9 @@ func (c *Core) processLink(tcpConn net.Conn) {
 			if err != nil {
 				c.logger.Warn("ошибка записи кадра в udp соединение", slog.String("error", err.Error()))
 			}
+
+			// регистрируем событие, что агенту получит кадр
+			c.eventWriter.WriteEvent(agentReceiveFrameEvent)
 		}
 	}()
 
@@ -216,6 +225,7 @@ func (c *Core) processLink(tcpConn net.Conn) {
 	go func() {
 		defer c.agentsWg.Done()
 		defer c.virtualNetwork.ReleaseSubnet(virtualIP)
+		defer c.eventWriter.WriteEvent(agentDisconnectedEvent)
 		for {
 			buf := make([]byte, c.mtu+FrameAdditionalSize)
 			bytes, err := udpConn.Read(buf)
@@ -227,6 +237,9 @@ func (c *Core) processLink(tcpConn net.Conn) {
 				continue
 			}
 
+			c.eventWriter.WriteEvent(agentSendFrameEvent)
+
+			// регистрируем событие, что агент отправил сюда кадр
 			c.ForwardFrame(sourceMAC, buf[:bytes])
 		}
 	}()
@@ -280,6 +293,9 @@ func (c *Core) processLink(tcpConn net.Conn) {
 	}
 
 	c.logger.Info("подключен новый агент", slog.String("virtual_ip", instructions.VirtualIP))
+
+	// регистрируем событие, что подключился новый агент
+	c.eventWriter.WriteEvent(agentConnectedEvent)
 
 	c.agentsWg.Add(1)
 	go func() {
