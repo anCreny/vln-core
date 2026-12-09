@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package monitoring;
+
+option go_package = "github.com/anCreny/vln-core/internal/contracts/gen/monitoring";
+
+service MonitoringService {
+  rpc WatchMonitor (WatchMonitorRequest) returns (stream MonitorData);
+  rpc WatchIncomingFrame (WatchFrameRequest) returns (stream FormatedFrame);
+  rpc WatchOutcomingFrame (WatchFrameRequest) returns (stream FormatedFrame);
+}
+
+message WatchMonitorRequest {}
+
+message MonitorData {
+  repeated AgentData agents = 1;
+}
+
+message AgentData {
+  bytes MAC = 1;
+  string virtual_ip = 2;
+  int64 total_incoming_frames = 3;
+  int32 incoming_frames_per_second = 4;
+  int64 total_outcoming_frames = 5;
+  int32 outcoming_frames_per_second = 6;
+}
+
+message WatchFrameRequest {
+  bytes MAC = 1;
+}
+
+message FormatedFrame {
+  string frame = 1;
+}

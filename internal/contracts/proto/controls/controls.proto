@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package controls;
+
+option go_package = "github.com/anCreny/vln-core/internal/contracts/gen/controls";
+
+service ControlsService {
+  rpc Touch (TouchRequest) returns (TouchResponse);
+  rpc Shutdown (ShutdownRequest) returns (ShutdownResponse);
+}
+
+message TouchRequest {}
+message TouchResponse {}
+
+message ShutdownRequest {}
+message ShutdownResponse {}
