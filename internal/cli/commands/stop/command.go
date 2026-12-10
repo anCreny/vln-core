@@ -9,6 +9,7 @@ import (
 
 	constant "github.com/anCreny/vln-core/internal/cli/const"
 	"github.com/anCreny/vln-core/internal/cli/scope/transient"
+	printlong "github.com/anCreny/vln-core/internal/pkg/print"
 	"github.com/spf13/cobra"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -23,7 +24,7 @@ func Command(scope *transient.Scope) *cobra.Command {
 			err := scope.Client.Shutdown(context.Background())
 			if err != nil {
 				if status.Code(err) == codes.Unavailable {
-					fmt.Println("ЯДРО не запущено")
+					printlong.Println("ЯДРО не запущено")
 					return nil
 				}
 
@@ -48,7 +49,7 @@ func Command(scope *transient.Scope) *cobra.Command {
 							return
 						}
 
-						fmt.Printf("WARNING: неизвестная ошибка при отслеживании жизни ЯДРА: %v\n", err)
+						printlong.Printf("WARNING: неизвестная ошибка при отслеживании жизни ЯДРА: %v\n", err)
 						return
 					}
 				}
@@ -60,7 +61,7 @@ func Command(scope *transient.Scope) *cobra.Command {
 			case <-coreClosed:
 			}
 
-			fmt.Println("ЯДРО успешно остановлено")
+			printlong.Println("ЯДРО успешно остановлено")
 
 			return nil
 		},

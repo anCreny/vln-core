@@ -10,6 +10,7 @@ import (
 	constant "github.com/anCreny/vln-core/internal/cli/const"
 	"github.com/anCreny/vln-core/internal/cli/entity"
 	"github.com/anCreny/vln-core/internal/cli/scope/transient"
+	printlong "github.com/anCreny/vln-core/internal/pkg/print"
 	"github.com/spf13/cobra"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -27,14 +28,14 @@ func Command(scope *transient.Scope) *cobra.Command {
 			err := scope.Client.Touch(context.Background())
 			if err != nil {
 				if status.Code(err) == codes.Unavailable {
-					fmt.Println("Status: not started")
+					printlong.Println("Status: not started")
 					return nil
 				}
 
 				return fmt.Errorf("ошибка проверки жизни ядра: %w", err)
 			}
 
-			fmt.Println("Status: OK")
+			printlong.Println("Status: OK")
 			fmt.Println("----------")
 
 			configFile, err := os.OpenFile(filepath.Join(scope.WorkDir, entity.ConfigFileName), os.O_RDONLY, 0o600)

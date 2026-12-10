@@ -14,6 +14,7 @@ import (
 	constant "github.com/anCreny/vln-core/internal/cli/const"
 	"github.com/anCreny/vln-core/internal/cli/entity"
 	"github.com/anCreny/vln-core/internal/cli/scope/transient"
+	printlong "github.com/anCreny/vln-core/internal/pkg/print"
 	"github.com/gofrs/flock"
 	"github.com/spf13/cobra"
 	"google.golang.org/grpc/codes"
@@ -53,7 +54,8 @@ func Command(scope *transient.Scope) *cobra.Command {
 			}
 
 			if err == nil {
-				return fmt.Errorf("ЯДРО уже запущено")
+				printlong.Println("ЯДРО уже запущено")
+				return nil
 			}
 
 			// получаем путь до текущего исполняемого файла
@@ -126,15 +128,15 @@ func Command(scope *transient.Scope) *cobra.Command {
 
 			// "создаем" файл для логов (там уже логи старта)
 			if err := os.Rename(logFile.Name(), logFilePath); err != nil {
-				fmt.Printf("WARNING: проблема с созданием лог файла: %v\n", err)
+				printlong.Printf("WARNING: проблема с созданием лог файла: %v\n", err)
 				finalLogFilePath = logFile.Name()
 			}
 
 			// создаем файл с конфигурацией
 			configFile, err := os.OpenFile(filepath.Join(scope.WorkDir, "core.json"), os.O_CREATE|os.O_TRUNC|os.O_RDWR, 0o700)
 			if err != nil {
-				fmt.Printf("WARNING: проблема открытия файла для записи конфигурации: %v\n", err)
-				fmt.Println("ЯДРО запущено")
+				printlong.Printf("WARNING: проблема открытия файла для записи конфигурации: %v\n", err)
+				printlong.Println("ЯДРО запущено")
 				return nil
 			}
 
@@ -146,10 +148,10 @@ func Command(scope *transient.Scope) *cobra.Command {
 			}
 
 			if err := json.NewEncoder(configFile).Encode(config); err != nil {
-				fmt.Printf("WARNING: проблема записи конфигурации в файл: %v", err)
+				printlong.Printf("WARNING: проблема записи конфигурации в файл: %v", err)
 			}
 
-			fmt.Println("ЯДРО запущено")
+			printlong.Println("ЯДРО запущено")
 			return nil
 		},
 	}
