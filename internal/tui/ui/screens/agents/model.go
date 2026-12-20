@@ -44,8 +44,6 @@ type programModel struct {
 	table  table.Model
 	agents []message.AgentData
 
-	showHelp bool
-
 	info entity.CoreInfo
 }
 
@@ -70,35 +68,28 @@ func (m programModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyPressMsg:
 		switch msg.String() {
-		case "?": // открыть справку
-			m.showHelp = !m.showHelp
-			return m, nil
 		case "I":
-			if !m.showHelp {
-				if len(m.table.Rows()) > 0 {
-					pickAgentIndex := m.table.Cursor()
+			if len(m.table.Rows()) > 0 {
+				pickAgentIndex := m.table.Cursor()
 
-					pickAgent := m.agents[pickAgentIndex]
-					return m, func() tea.Msg {
-						return message.ChangeScreenWithParams{
-							NextScreen: uientity.ScreenLabelFrames,
-							Params:     []any{pickAgent.MAC, message.FrameDirectionIncome},
-						}
+				pickAgent := m.agents[pickAgentIndex]
+				return m, func() tea.Msg {
+					return message.ChangeScreenWithParams{
+						NextScreen: uientity.ScreenLabelFrames,
+						Params:     []any{pickAgent.MAC, message.FrameDirectionIncome},
 					}
 				}
 			}
 
 		case "O":
-			if !m.showHelp {
-				if len(m.table.Rows()) > 0 {
-					pickAgentIndex := m.table.Cursor()
+			if len(m.table.Rows()) > 0 {
+				pickAgentIndex := m.table.Cursor()
 
-					pickAgent := m.agents[pickAgentIndex]
-					return m, func() tea.Msg {
-						return message.ChangeScreenWithParams{
-							NextScreen: uientity.ScreenLabelFrames,
-							Params:     []any{pickAgent.MAC, message.FrameDirectionOutcome},
-						}
+				pickAgent := m.agents[pickAgentIndex]
+				return m, func() tea.Msg {
+					return message.ChangeScreenWithParams{
+						NextScreen: uientity.ScreenLabelFrames,
+						Params:     []any{pickAgent.MAC, message.FrameDirectionOutcome},
 					}
 				}
 			}
@@ -128,10 +119,6 @@ func (m programModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		m.table.SetRows(rows)
 
-		return m, nil
-	}
-
-	if m.showHelp {
 		return m, nil
 	}
 
@@ -206,7 +193,7 @@ func (m programModel) View() tea.View {
 	footer := footerStyle.
 		Width(m.width).
 		MaxWidth(m.width).
-		Render(" ↑/↓ - выбор агента · (I)nput · (O)utput | (L)ogs | esc - выход | ? - справка")
+		Render(" ↑/↓ - выбор агента · (I)nput · (O)utput | (L)ogs | esc - выход")
 
 	screen := lipgloss.JoinVertical(
 		lipgloss.Left,
@@ -214,37 +201,6 @@ func (m programModel) View() tea.View {
 		body,
 		footer,
 	)
-
-	if m.showHelp && m.width > 0 && m.height > 0 {
-		text := `Справка
-
-↑ / ↓ - Выбор подключенного агента
-I     - Посмотреть поток кадров, которые приходят от агента
-O     - Посмотреть поток кадров, которые уходят агенту
-L     - Открыть логи ядра
-esc   - Выход из программы
-
-q — закрыть справку`
-
-		dialog := lipgloss.NewStyle().
-			Width(min(70, m.width)).
-			MaxHeight(m.height).
-			Border(lipgloss.NormalBorder()).
-			BorderForeground(lipgloss.Color("#38BDF8")).
-			Background(lipgloss.Color("#1E293B")).
-			Foreground(lipgloss.Color("#E2E8F0")).
-			BorderForeground(lipgloss.Color("#38BDF8")).
-			Padding(1, 2).
-			Render(text)
-
-		x := max(0, (m.width-lipgloss.Width(dialog))/2)
-		y := max(0, (m.height-lipgloss.Height(dialog))/2)
-
-		screen = lipgloss.NewCompositor(
-			lipgloss.NewLayer(screen).Z(0),
-			lipgloss.NewLayer(dialog).X(x).Y(y).Z(1),
-		).Render()
-	}
 
 	v.SetContent(screen)
 
