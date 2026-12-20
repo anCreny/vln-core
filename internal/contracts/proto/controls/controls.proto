@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package controls;
+
+option go_package = "github.com/anCreny/vln-core/internal/contracts/gen/controls";
+
+service ControlsService {
+  rpc GetStatus (GetStatusRequest) returns (GetStatusResponse);
+  rpc Shutdown (ShutdownRequest) returns (ShutdownResponse);
+}
+
+message GetStatusRequest {}
+message GetStatusResponse {
+  string virtual_network = 1;
+}
+
+message ShutdownRequest {}
+message ShutdownResponse {}
