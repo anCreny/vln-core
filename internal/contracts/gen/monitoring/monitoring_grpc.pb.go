@@ -29,8 +29,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MonitoringServiceClient interface {
 	WatchMonitor(ctx context.Context, in *WatchMonitorRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MonitorData], error)
-	WatchIncomingFrame(ctx context.Context, in *WatchFrameRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FormatedFrame], error)
-	WatchOutcomingFrame(ctx context.Context, in *WatchFrameRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FormatedFrame], error)
+	WatchIncomingFrame(ctx context.Context, in *WatchFramesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FrameData], error)
+	WatchOutcomingFrame(ctx context.Context, in *WatchFramesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FrameData], error)
 }
 
 type monitoringServiceClient struct {
@@ -60,13 +60,13 @@ func (c *monitoringServiceClient) WatchMonitor(ctx context.Context, in *WatchMon
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type MonitoringService_WatchMonitorClient = grpc.ServerStreamingClient[MonitorData]
 
-func (c *monitoringServiceClient) WatchIncomingFrame(ctx context.Context, in *WatchFrameRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FormatedFrame], error) {
+func (c *monitoringServiceClient) WatchIncomingFrame(ctx context.Context, in *WatchFramesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FrameData], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &MonitoringService_ServiceDesc.Streams[1], MonitoringService_WatchIncomingFrame_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[WatchFrameRequest, FormatedFrame]{ClientStream: stream}
+	x := &grpc.GenericClientStream[WatchFramesRequest, FrameData]{ClientStream: stream}
 	if err := x.ClientStream.SendMsg(in); err != nil {
 		return nil, err
 	}
@@ -77,15 +77,15 @@ func (c *monitoringServiceClient) WatchIncomingFrame(ctx context.Context, in *Wa
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type MonitoringService_WatchIncomingFrameClient = grpc.ServerStreamingClient[FormatedFrame]
+type MonitoringService_WatchIncomingFrameClient = grpc.ServerStreamingClient[FrameData]
 
-func (c *monitoringServiceClient) WatchOutcomingFrame(ctx context.Context, in *WatchFrameRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FormatedFrame], error) {
+func (c *monitoringServiceClient) WatchOutcomingFrame(ctx context.Context, in *WatchFramesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FrameData], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &MonitoringService_ServiceDesc.Streams[2], MonitoringService_WatchOutcomingFrame_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[WatchFrameRequest, FormatedFrame]{ClientStream: stream}
+	x := &grpc.GenericClientStream[WatchFramesRequest, FrameData]{ClientStream: stream}
 	if err := x.ClientStream.SendMsg(in); err != nil {
 		return nil, err
 	}
@@ -96,15 +96,15 @@ func (c *monitoringServiceClient) WatchOutcomingFrame(ctx context.Context, in *W
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type MonitoringService_WatchOutcomingFrameClient = grpc.ServerStreamingClient[FormatedFrame]
+type MonitoringService_WatchOutcomingFrameClient = grpc.ServerStreamingClient[FrameData]
 
 // MonitoringServiceServer is the server API for MonitoringService service.
 // All implementations must embed UnimplementedMonitoringServiceServer
 // for forward compatibility.
 type MonitoringServiceServer interface {
 	WatchMonitor(*WatchMonitorRequest, grpc.ServerStreamingServer[MonitorData]) error
-	WatchIncomingFrame(*WatchFrameRequest, grpc.ServerStreamingServer[FormatedFrame]) error
-	WatchOutcomingFrame(*WatchFrameRequest, grpc.ServerStreamingServer[FormatedFrame]) error
+	WatchIncomingFrame(*WatchFramesRequest, grpc.ServerStreamingServer[FrameData]) error
+	WatchOutcomingFrame(*WatchFramesRequest, grpc.ServerStreamingServer[FrameData]) error
 	mustEmbedUnimplementedMonitoringServiceServer()
 }
 
@@ -118,10 +118,10 @@ type UnimplementedMonitoringServiceServer struct{}
 func (UnimplementedMonitoringServiceServer) WatchMonitor(*WatchMonitorRequest, grpc.ServerStreamingServer[MonitorData]) error {
 	return status.Error(codes.Unimplemented, "method WatchMonitor not implemented")
 }
-func (UnimplementedMonitoringServiceServer) WatchIncomingFrame(*WatchFrameRequest, grpc.ServerStreamingServer[FormatedFrame]) error {
+func (UnimplementedMonitoringServiceServer) WatchIncomingFrame(*WatchFramesRequest, grpc.ServerStreamingServer[FrameData]) error {
 	return status.Error(codes.Unimplemented, "method WatchIncomingFrame not implemented")
 }
-func (UnimplementedMonitoringServiceServer) WatchOutcomingFrame(*WatchFrameRequest, grpc.ServerStreamingServer[FormatedFrame]) error {
+func (UnimplementedMonitoringServiceServer) WatchOutcomingFrame(*WatchFramesRequest, grpc.ServerStreamingServer[FrameData]) error {
 	return status.Error(codes.Unimplemented, "method WatchOutcomingFrame not implemented")
 }
 func (UnimplementedMonitoringServiceServer) mustEmbedUnimplementedMonitoringServiceServer() {}
@@ -157,26 +157,26 @@ func _MonitoringService_WatchMonitor_Handler(srv interface{}, stream grpc.Server
 type MonitoringService_WatchMonitorServer = grpc.ServerStreamingServer[MonitorData]
 
 func _MonitoringService_WatchIncomingFrame_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(WatchFrameRequest)
+	m := new(WatchFramesRequest)
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(MonitoringServiceServer).WatchIncomingFrame(m, &grpc.GenericServerStream[WatchFrameRequest, FormatedFrame]{ServerStream: stream})
+	return srv.(MonitoringServiceServer).WatchIncomingFrame(m, &grpc.GenericServerStream[WatchFramesRequest, FrameData]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type MonitoringService_WatchIncomingFrameServer = grpc.ServerStreamingServer[FormatedFrame]
+type MonitoringService_WatchIncomingFrameServer = grpc.ServerStreamingServer[FrameData]
 
 func _MonitoringService_WatchOutcomingFrame_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(WatchFrameRequest)
+	m := new(WatchFramesRequest)
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(MonitoringServiceServer).WatchOutcomingFrame(m, &grpc.GenericServerStream[WatchFrameRequest, FormatedFrame]{ServerStream: stream})
+	return srv.(MonitoringServiceServer).WatchOutcomingFrame(m, &grpc.GenericServerStream[WatchFramesRequest, FrameData]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type MonitoringService_WatchOutcomingFrameServer = grpc.ServerStreamingServer[FormatedFrame]
+type MonitoringService_WatchOutcomingFrameServer = grpc.ServerStreamingServer[FrameData]
 
 // MonitoringService_ServiceDesc is the grpc.ServiceDesc for MonitoringService service.
 // It's only intended for direct use with grpc.RegisterService,

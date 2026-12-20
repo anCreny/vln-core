@@ -6,8 +6,6 @@ import (
 	"time"
 
 	"github.com/anCreny/vln-core/internal/process/events"
-	"github.com/gopacket/gopacket"
-	"github.com/gopacket/gopacket/layers"
 )
 
 type AgentData struct {
@@ -26,6 +24,10 @@ type AgentData struct {
 	IncomePerSecond  atomic.Int32 // приходящие пакеты в секунду
 	OutcomePerSecond atomic.Int32 // исходящие пакеты в секунду
 
+	Ping atomic.Int32 // Ping до агента (1RTT)
+
+	LastPingSend time.Time
+
 	incomeStreamCh  chan []byte
 	outcomeStreamCh chan []byte
 	stop            chan struct{}
@@ -39,10 +41,17 @@ func (d *AgentData) ConvertToEventPayload() events.AgentData {
 		TotalOutcoming:     d.OutcomeTotal.Load(),
 		IncomingPerSecond:  d.IncomePerSecond.Load(),
 		OutcomingPerSecond: d.OutcomePerSecond.Load(),
+		Ping:               d.Ping.Load(),
 	}
 }
 
-func (m *Monitor) newAgentData(mac [6]byte, addr netip.Addr) *AgentData {
+func (d *AgentData) UpdatePing(pingDuration time.Duration) {
+	ping := pingDuration.Milliseconds()
+
+	d.Ping.Store(int32(ping))
+}
+
+func (m *Monitor) newAgentData(mac [6]byte, addr netip.Addr, notifyUpdateFn func()) *AgentData {
 	agent := &AgentData{
 		MAC:             mac,
 		VirtualIP:       addr,
@@ -65,14 +74,12 @@ func (m *Monitor) newAgentData(mac [6]byte, addr netip.Addr) *AgentData {
 			// отправляем всем подписчикам свежие кадры, пришедшие от агента
 			m.writer.WriteEventWithoutLost(events.Event{
 				MAC: mac,
-				Payload: events.AgentIncomeFrameString{
-					FrameStr: gopacket.NewPacket(
-						frame,
-						layers.LayerTypeEthernet,
-						gopacket.Default,
-					).String(),
+				Payload: events.AgentIncomeFrame{
+					Frame: frame,
 				},
 			})
+
+			notifyUpdateFn()
 
 		}
 
@@ -92,14 +99,12 @@ func (m *Monitor) newAgentData(mac [6]byte, addr netip.Addr) *AgentData {
 			// отправляем всем подписчикам свежие кадры, отправленные агенту
 			m.writer.WriteEventWithoutLost(events.Event{
 				MAC: mac,
-				Payload: events.AgentOutcomeFrameString{
-					FrameStr: gopacket.NewPacket(
-						frame,
-						layers.LayerTypeEthernet,
-						gopacket.Default,
-					).String(),
+				Payload: events.AgentOutcomeFrame{
+					Frame: frame,
 				},
 			})
+
+			notifyUpdateFn()
 		}
 	}()
 
@@ -109,6 +114,8 @@ func (m *Monitor) newAgentData(mac [6]byte, addr netip.Addr) *AgentData {
 
 			agent.OutcomePerSecond.Store(agent.outcomeCount.Swap(0))
 			agent.IncomePerSecond.Store(agent.incomeCount.Swap(0))
+
+			notifyUpdateFn()
 
 			select {
 			case <-time.After(period):

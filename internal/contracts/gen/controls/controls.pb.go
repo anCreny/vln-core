@@ -21,26 +21,26 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type TouchRequest struct {
+type GetStatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *TouchRequest) Reset() {
-	*x = TouchRequest{}
+func (x *GetStatusRequest) Reset() {
+	*x = GetStatusRequest{}
 	mi := &file_controls_controls_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *TouchRequest) String() string {
+func (x *GetStatusRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*TouchRequest) ProtoMessage() {}
+func (*GetStatusRequest) ProtoMessage() {}
 
-func (x *TouchRequest) ProtoReflect() protoreflect.Message {
+func (x *GetStatusRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_controls_controls_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -52,31 +52,32 @@ func (x *TouchRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use TouchRequest.ProtoReflect.Descriptor instead.
-func (*TouchRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetStatusRequest) Descriptor() ([]byte, []int) {
 	return file_controls_controls_proto_rawDescGZIP(), []int{0}
 }
 
-type TouchResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+type GetStatusResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	VirtualNetwork string                 `protobuf:"bytes,1,opt,name=virtual_network,json=virtualNetwork,proto3" json:"virtual_network,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
-func (x *TouchResponse) Reset() {
-	*x = TouchResponse{}
+func (x *GetStatusResponse) Reset() {
+	*x = GetStatusResponse{}
 	mi := &file_controls_controls_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *TouchResponse) String() string {
+func (x *GetStatusResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*TouchResponse) ProtoMessage() {}
+func (*GetStatusResponse) ProtoMessage() {}
 
-func (x *TouchResponse) ProtoReflect() protoreflect.Message {
+func (x *GetStatusResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_controls_controls_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -88,9 +89,16 @@ func (x *TouchResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use TouchResponse.ProtoReflect.Descriptor instead.
-func (*TouchResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetStatusResponse.ProtoReflect.Descriptor instead.
+func (*GetStatusResponse) Descriptor() ([]byte, []int) {
 	return file_controls_controls_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetStatusResponse) GetVirtualNetwork() string {
+	if x != nil {
+		return x.VirtualNetwork
+	}
+	return ""
 }
 
 type ShutdownRequest struct {
@@ -169,13 +177,14 @@ var File_controls_controls_proto protoreflect.FileDescriptor
 
 const file_controls_controls_proto_rawDesc = "" +
 	"\n" +
-	"\x17controls/controls.proto\x12\bcontrols\"\x0e\n" +
-	"\fTouchRequest\"\x0f\n" +
-	"\rTouchResponse\"\x11\n" +
+	"\x17controls/controls.proto\x12\bcontrols\"\x12\n" +
+	"\x10GetStatusRequest\"<\n" +
+	"\x11GetStatusResponse\x12'\n" +
+	"\x0fvirtual_network\x18\x01 \x01(\tR\x0evirtualNetwork\"\x11\n" +
 	"\x0fShutdownRequest\"\x12\n" +
-	"\x10ShutdownResponse2\x8e\x01\n" +
-	"\x0fControlsService\x128\n" +
-	"\x05Touch\x12\x16.controls.TouchRequest\x1a\x17.controls.TouchResponse\x12A\n" +
+	"\x10ShutdownResponse2\x9a\x01\n" +
+	"\x0fControlsService\x12D\n" +
+	"\tGetStatus\x12\x1a.controls.GetStatusRequest\x1a\x1b.controls.GetStatusResponse\x12A\n" +
 	"\bShutdown\x12\x19.controls.ShutdownRequest\x1a\x1a.controls.ShutdownResponseB=Z;github.com/anCreny/vln-core/internal/contracts/gen/controlsb\x06proto3"
 
 var (
@@ -192,15 +201,15 @@ func file_controls_controls_proto_rawDescGZIP() []byte {
 
 var file_controls_controls_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_controls_controls_proto_goTypes = []any{
-	(*TouchRequest)(nil),     // 0: controls.TouchRequest
-	(*TouchResponse)(nil),    // 1: controls.TouchResponse
-	(*ShutdownRequest)(nil),  // 2: controls.ShutdownRequest
-	(*ShutdownResponse)(nil), // 3: controls.ShutdownResponse
+	(*GetStatusRequest)(nil),  // 0: controls.GetStatusRequest
+	(*GetStatusResponse)(nil), // 1: controls.GetStatusResponse
+	(*ShutdownRequest)(nil),   // 2: controls.ShutdownRequest
+	(*ShutdownResponse)(nil),  // 3: controls.ShutdownResponse
 }
 var file_controls_controls_proto_depIdxs = []int32{
-	0, // 0: controls.ControlsService.Touch:input_type -> controls.TouchRequest
+	0, // 0: controls.ControlsService.GetStatus:input_type -> controls.GetStatusRequest
 	2, // 1: controls.ControlsService.Shutdown:input_type -> controls.ShutdownRequest
-	1, // 2: controls.ControlsService.Touch:output_type -> controls.TouchResponse
+	1, // 2: controls.ControlsService.GetStatus:output_type -> controls.GetStatusResponse
 	3, // 3: controls.ControlsService.Shutdown:output_type -> controls.ShutdownResponse
 	2, // [2:4] is the sub-list for method output_type
 	0, // [0:2] is the sub-list for method input_type

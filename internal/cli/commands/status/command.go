@@ -25,7 +25,7 @@ func Command(scope *transient.Scope) *cobra.Command {
 			constant.WorkDirAnnotationKey:  constant.WorkDirAnnotationValue,
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			err := scope.Client.Touch(context.Background())
+			_, err := scope.Client.GetStatus(context.Background())
 			if err != nil {
 				if status.Code(err) == codes.Unavailable {
 					printlong.Println("Status: not started")
@@ -51,7 +51,7 @@ func Command(scope *transient.Scope) *cobra.Command {
 				return nil
 			}
 
-			fmt.Printf("Agent link port\t: \t%s \nDebug mode\t: \t%t \nAgent MTU\t: \t%d \nLogfile path\t: \t%s\n", config.TCPPort, config.Debug, config.MTU, config.LogFilePath)
+			fmt.Printf("Agent link port\t: \t%s \nDebug mode\t: \t%t \nAgent MTU\t: \t%d \nLogfile path\t: \t%s\nVirtual network\t: \t%s\n", config.TCPPort, config.Debug, config.MTU, config.LogFilePath, config.VirtualNetwork)
 
 			return nil
 		},

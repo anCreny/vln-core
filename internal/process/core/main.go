@@ -5,13 +5,12 @@ import (
 	"net"
 	"sync"
 
+	"github.com/anCreny/vln-core/internal/process/core/agent"
 	"github.com/anCreny/vln-core/internal/process/events"
-
-	"github.com/songgao/packets/ethernet"
 )
 
 type Core struct {
-	agents   map[[6]byte]chan ethernet.Frame
+	agents   map[[6]byte]*agent.Agent
 	agentsMu sync.RWMutex
 	agentsWg sync.WaitGroup
 
@@ -34,7 +33,7 @@ func New(virtualNetwork VirtualNetworkModule, linkKey LinkKeyModule, eventWriter
 		linkKey:        linkKey,
 		eventWriter:    eventWriter,
 		logger:         logger.With("author", SlogAuthor),
-		agents:         make(map[[6]byte]chan ethernet.Frame),
+		agents:         make(map[[6]byte]*agent.Agent),
 	}
 }
 
@@ -51,8 +50,8 @@ func (c *Core) Close() {
 
 	// закроем всех агентов
 	c.agentsMu.Lock()
-	for mac, agentCh := range c.agents {
-		close(agentCh)
+	for mac, agent := range c.agents {
+		agent.Close("выключение ядра")
 		delete(c.agents, mac)
 	}
 	c.agentsMu.Unlock()

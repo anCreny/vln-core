@@ -2,22 +2,14 @@ package core
 
 import "time"
 
+// slog
 const (
 	SlogAuthor = "core"
 )
 
+// commands
 const (
-	TCPReadTimeout  = 1 * time.Minute
-	TCPWriteTimeout = 30 * time.Second
-	UDPReadTimeout  = 1 * time.Minute
-)
-
-const (
-	StreamBuffer = 1000
-)
-
-const (
-	FrameAdditionalSize = 24
+	PingRequestRate = 1 * time.Second
 )
 
 var (

@@ -52,7 +52,7 @@ func (m *Monitor) notifyUpdate() {
 	}
 
 	select {
-	case <-m.updated:
+	case m.updated <- struct{}{}:
 	default:
 	}
 }

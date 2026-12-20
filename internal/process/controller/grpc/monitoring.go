@@ -5,6 +5,8 @@ import (
 
 	"github.com/anCreny/vln-core/internal/contracts/gen/monitoring"
 	"github.com/anCreny/vln-core/internal/process/events"
+	"github.com/gopacket/gopacket"
+	"github.com/gopacket/gopacket/layers"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -89,7 +91,7 @@ func (m *MonitoringServiceServer) WatchMonitor(req *monitoring.WatchMonitorReque
 
 }
 
-func (m *MonitoringServiceServer) WatchIncomingFrame(req *monitoring.WatchFrameRequest, stream grpc.ServerStreamingServer[monitoring.FormatedFrame]) error {
+func (m *MonitoringServiceServer) WatchIncomingFrame(req *monitoring.WatchFramesRequest, stream grpc.ServerStreamingServer[monitoring.FrameData]) error {
 	reqMAC := [6]byte(req.MAC)
 
 	readCh, unReg, err := m.reg.RegisterReader()
@@ -123,12 +125,30 @@ func (m *MonitoringServiceServer) WatchIncomingFrame(req *monitoring.WatchFrameR
 			}
 
 			switch payload := data.Payload.(type) {
-			case events.AgentIncomeFrameString:
-				if err := stream.Send(&monitoring.FormatedFrame{
-					Frame: payload.FrameStr,
+			case events.AgentIncomeFrame:
+				frameData := ParseFrame(gopacket.NewPacket(
+					payload.Frame,
+					layers.LayerTypeEthernet,
+					gopacket.Default,
+				))
+
+				if frameData.Err != nil {
+					continue
+				}
+
+				if err := stream.Send(&monitoring.FrameData{
+					Source:      frameData.Source,
+					Destination: frameData.Destination,
+					Info:        frameData.Info,
+					Protocol:    frameData.Protocol,
+					Length:      uint32(frameData.Length),
 				}); err != nil {
 					return err
 				}
+
+			case events.AgentDisconnected:
+				// если агент отсоединился, закрываем стрим
+				return nil
 			}
 		}
 
@@ -136,7 +156,7 @@ func (m *MonitoringServiceServer) WatchIncomingFrame(req *monitoring.WatchFrameR
 
 }
 
-func (m *MonitoringServiceServer) WatchOutcomingFrame(req *monitoring.WatchFrameRequest, stream grpc.ServerStreamingServer[monitoring.FormatedFrame]) error {
+func (m *MonitoringServiceServer) WatchOutcomingFrame(req *monitoring.WatchFramesRequest, stream grpc.ServerStreamingServer[monitoring.FrameData]) error {
 	reqMAC := [6]byte(req.MAC)
 
 	readCh, unReg, err := m.reg.RegisterReader()
@@ -170,12 +190,30 @@ func (m *MonitoringServiceServer) WatchOutcomingFrame(req *monitoring.WatchFrame
 			}
 
 			switch payload := data.Payload.(type) {
-			case events.AgentOutcomeFrameString:
-				if err := stream.Send(&monitoring.FormatedFrame{
-					Frame: payload.FrameStr,
+			case events.AgentOutcomeFrame:
+				frameData := ParseFrame(gopacket.NewPacket(
+					payload.Frame,
+					layers.LayerTypeEthernet,
+					gopacket.Default,
+				))
+
+				if frameData.Err != nil {
+					continue
+				}
+
+				if err := stream.Send(&monitoring.FrameData{
+					Source:      frameData.Source,
+					Destination: frameData.Destination,
+					Info:        frameData.Info,
+					Protocol:    frameData.Protocol,
+					Length:      uint32(frameData.Length),
 				}); err != nil {
 					return err
 				}
+
+			case events.AgentDisconnected:
+				// если агент отсоединился, закрываем стрим
+				return nil
 			}
 		}
 

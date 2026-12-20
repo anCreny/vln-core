@@ -12,13 +12,10 @@ func (c *Core) ForwardFrame(sourceMac [6]byte, frame ethernet.Frame) {
 
 	c.agentsMu.RLock()
 	defer c.agentsMu.RUnlock()
-	destAgentCh, ok := c.agents[[6]byte(frame.Destination())]
+	destAgent, ok := c.agents[[6]byte(frame.Destination())]
 	if ok {
-		select {
-		case destAgentCh <- frame:
-		default:
-			return
-		}
+		destAgent.WriteEthernetFrame(frame)
+		return
 	}
 
 	if frame.Destination()[0]&1 == 0 {
@@ -27,14 +24,11 @@ func (c *Core) ForwardFrame(sourceMac [6]byte, frame ethernet.Frame) {
 
 	// значит пришел multicast/broadcast,
 	// рассылаем всем, кроме источника
-	for mac, agentCh := range c.agents {
+	for mac, agent := range c.agents {
 		if mac == sourceMac {
 			continue
 		}
 
-		select {
-		case agentCh <- frame:
-		default:
-		}
+		agent.WriteEthernetFrame(frame)
 	}
 }

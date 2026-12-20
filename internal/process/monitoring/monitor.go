@@ -24,7 +24,7 @@ type Monitor struct {
 	// отправленные в мониторинг
 	reg events.Registrator
 
-	// писатель в серверную систему собыйти,
+	// писатель в серверную систему событий,
 	// чтобы отправлять в всем подписчикам системы
 	// через grpc актуальное состояние подключенных агентов.
 	writer events.EventWriter
@@ -44,11 +44,12 @@ type Monitor struct {
 
 func NewMonitor(reg events.Registrator, writer events.EventWriter, logger *slog.Logger) *Monitor {
 	return &Monitor{
-		reg:     reg,
-		writer:  writer,
-		stop:    make(chan struct{}),
-		updated: make(chan struct{}),
-		logger:  logger.With("system", slog.StringValue("monitoring")),
+		reg:             reg,
+		writer:          writer,
+		stop:            make(chan struct{}),
+		updated:         make(chan struct{}),
+		connectedAgents: make(map[[6]byte]*AgentData),
+		logger:          logger.With("system", slog.StringValue("monitoring")),
 	}
 }
 
@@ -81,9 +82,14 @@ func (m *Monitor) StartCollectData() error {
 				case events.AgentConnected:
 					m.processAgentConnectedEvent(event.MAC, payload.VirtualIP)
 					m.notifyUpdate()
+
 				case events.AgentDisconnected:
 					m.processAgentDisconnectedEvent(event.MAC)
 					m.notifyUpdate()
+
+					m.writer.WriteEventWithoutLost(event)
+				// отправляем ивент серверным стримам,
+				// чтобы закрыть читающие кадры каналы
 				case events.AgentOutcomeFrame:
 					m.mu.RLock()
 					agent, ok := m.connectedAgents[event.MAC]
@@ -99,8 +105,6 @@ func (m *Monitor) StartCollectData() error {
 					}
 					m.mu.RUnlock()
 
-					m.notifyUpdate()
-
 				case events.AgentIncomeFrame:
 					m.mu.RLock()
 					agent, ok := m.connectedAgents[event.MAC]
@@ -112,10 +116,19 @@ func (m *Monitor) StartCollectData() error {
 
 					select {
 					case agent.incomeStreamCh <- payload.Frame:
-						m.notifyUpdate()
 					default:
 					}
 					m.mu.RUnlock()
+				case events.Ping:
+					m.mu.RLock()
+					agent, ok := m.connectedAgents[event.MAC]
+					m.mu.RUnlock()
+
+					if ok {
+						agent.UpdatePing(payload.Duration)
+						m.notifyUpdate()
+					}
+
 				default:
 					m.logger.Warn(fmt.Sprintf("пришел неизвестный тип события: %T", event.Payload))
 				}
@@ -130,9 +143,11 @@ func (m *Monitor) processAgentConnectedEvent(MAC [6]byte, virtualIP netip.Addr) 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	agent := m.newAgentData(MAC, virtualIP)
+	agent := m.newAgentData(MAC, virtualIP, m.notifyUpdate)
 
 	m.connectedAgents[MAC] = agent
+
+	m.notifyUpdate()
 }
 
 func (m *Monitor) processAgentDisconnectedEvent(MAC [6]byte) {
@@ -144,6 +159,8 @@ func (m *Monitor) processAgentDisconnectedEvent(MAC [6]byte) {
 		close(agent.stop)
 	}
 	delete(m.connectedAgents, MAC)
+
+	m.notifyUpdate()
 }
 
 func (m *Monitor) Close() {

@@ -1,18 +1,17 @@
 package core
 
 import (
-	"encoding/json"
+	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net"
-	"strconv"
+	"sync"
 	"time"
 
+	"github.com/anCreny/vln-core/internal/process/core/agent"
+	a "github.com/anCreny/vln-core/internal/process/core/agent"
 	"github.com/anCreny/vln-core/internal/process/events"
-
-	"github.com/songgao/packets/ethernet"
 )
 
 func (c *Core) StartListenTCPConnect(port string) error {
@@ -43,306 +42,184 @@ func (c *Core) StartListenTCPConnect(port string) error {
 }
 
 func (c *Core) processLink(tcpConn net.Conn) {
-	// принимаем запрос сопряжения
 
-	decoder := json.NewDecoder(tcpConn)
-
-	// дедлайн ожидания запроса
-	if err := tcpConn.SetReadDeadline(time.Now().Add(TCPReadTimeout)); err != nil {
-		c.logger.Warn("ошибка установки дедлайна чтения tcp соединения", slog.String("error", err.Error()))
-		tcpConn.Close()
-		return
-	}
-
-	var linkRequest LinkAgentRequest
-	if err := decoder.Decode(&linkRequest); err != nil {
-		c.logger.Warn("ошибка получения запроса на сопряжение от агента", slog.String("error", err.Error()))
-		tcpConn.Close()
-		return
-	}
-
-	if len(linkRequest.MAC) != 6 {
-		c.logger.Warn("MAC пришедший в запросе сопряжения невалидный", slog.String("MAC", linkRequest.MAC.String()))
-		tcpConn.Close()
-		return
-	}
-
-	sourceMAC := [6]byte(linkRequest.MAC)
-
-	// сбрасываем дедлайн
-	if err := tcpConn.SetReadDeadline(time.Time{}); err != nil {
-		c.logger.Warn("ошибка сброса дедлайна чтения tcp соединения", slog.String("error", err.Error()))
-		tcpConn.Close()
-		return
-	}
-
-	// создаем udp прослушивание
-	udpConn, err := net.ListenUDP("udp4", &net.UDPAddr{
-		Port: 0,
-	})
-	if err != nil {
-		c.logger.Warn("ошибка открытия udp порта", slog.String("error", err.Error()))
-		tcpConn.Close()
-		return
-	}
-
-	virtualIP, ok := c.virtualNetwork.GetSubnet()
+	virtualSubnet, ok := c.virtualNetwork.GetSubnet()
 	if !ok {
-		c.logger.Warn("нет свободных адресов в виртуальной сети")
+		c.logger.Warn("виртуальная сеть переполнена")
 		tcpConn.Close()
 		return
 	}
 
-	// собираем инструкцию
-	instructions := Instructions{
-		UDPPort:   strconv.Itoa(udpConn.LocalAddr().(*net.UDPAddr).Port),
-		VirtualIP: virtualIP.String(),
-		MTU:       c.mtu,
-		LinkKey:   c.linkKey.Generate(),
+	releaseSubnetFn := func() {
+		c.virtualNetwork.ReleaseSubnet(virtualSubnet)
 	}
 
-	encoder := json.NewEncoder(tcpConn)
+	// создаем экземпляр агента
+	agent := a.New(
+		tcpConn,
+		virtualSubnet,
+		releaseSubnetFn,
+	)
 
-	// отвечаем на запрос сопряжения инструкциями, которые должен применить агент
-	if err := tcpConn.SetWriteDeadline(time.Now().Add(TCPWriteTimeout)); err != nil {
-		c.logger.Warn("ошибка установления дедлайна отправки пакета tcp соединения", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
+	linkKey := c.linkKey.Generate()
+
+	if err := agent.AcceptLink(c.mtu, linkKey); err != nil {
+		c.logger.Warn("не удалось начать сопряжение", slog.Any("error", err))
+		agent.Close("начало сопряжения провалено")
 		return
 	}
 
-	if err := encoder.Encode(instructions); err != nil {
-		c.logger.Warn("ошибка отправки иструкции агенту", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
+	if err := agent.WaitTestUDPDatagram(c.mtu, linkKey); err != nil {
+		c.logger.Warn("не удалось получить тестовую UDP датаграмму", slog.Any("error", err))
+		agent.Close("выяснение UDP порта провалено")
 		return
 	}
-
-	if err := tcpConn.SetWriteDeadline(time.Time{}); err != nil {
-		c.logger.Warn("ошибка сброса дедлайна отправки пакета tcp соединения", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
-		return
-	}
-
-	// после принятия инструкций (и их установления) агент должен отправить тестовую udp датаграмму, ждем...
-
-	if err := udpConn.SetReadDeadline(time.Now().Add(UDPReadTimeout)); err != nil {
-		c.logger.Warn("ошибка установления дедлайна чтения из udp соединения", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
-		return
-	}
-
-	buf := make([]byte, c.mtu+FrameAdditionalSize)
-	bytes, from, err := udpConn.ReadFromUDPAddrPort(buf)
-	if err != nil {
-		c.logger.Warn("ошибка чтения тестовой udp датаграммы", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
-		return
-	}
-
-	if err := udpConn.SetReadDeadline(time.Time{}); err != nil {
-		c.logger.Warn("ошибка сброса дедлайна для чтения из udp соединения", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
-		return
-	}
-
-	frame := buf[:bytes]
-	var testUDPDatagram UDPTestDatagram
-
-	if err := json.Unmarshal(frame, &testUDPDatagram); err != nil {
-		c.logger.Warn("ошибка десериализации тестовой датаграммы", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
-		return
-	}
-
-	if testUDPDatagram.LinkKey != instructions.LinkKey {
-		c.logger.Warn("link_key отправленный в инструкции не совпадает с ключем в тестовой датаграмме", slog.String("want", instructions.LinkKey), slog.String("have", testUDPDatagram.LinkKey))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
-		return
-	}
-
-	if err := tcpConn.SetWriteDeadline(time.Now().Add(TCPWriteTimeout)); err != nil {
-		c.logger.Warn("ошибка установления дедлайна отправки пакета tcp соединения", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
-		return
-	}
-
-	// сначала регистрируем прослушивание и запись
-	streamCh := make(chan ethernet.Frame, StreamBuffer)
 
 	// заранее формируем события, которые будем отправлять
 	agentConnectedEvent := events.Event{
-		MAC: sourceMAC,
+		MAC: agent.MAC,
 		Payload: events.AgentConnected{
-			VirtualIP: virtualIP.Addr(),
+			VirtualIP: virtualSubnet.Addr(),
 		},
 	}
 	agentDisconnectedEvent := events.Event{
-		MAC:     sourceMAC,
+		MAC:     agent.MAC,
 		Payload: events.AgentDisconnected{},
 	}
 
-	// запись
-	c.agentsWg.Add(1)
+	// регистрируем отправку и принятие
+	readFrameChan := agent.InitFrameStream(c.mtu, func(frame []byte) {
+		c.eventWriter.WriteEventWithLost(events.Event{
+			MAC: agent.MAC,
+			Payload: events.AgentOutcomeFrame{
+				Frame: frame,
+			},
+		})
+	})
+	readCommandChan := agent.InitCommandStream(c.mtu)
+
+	var wg sync.WaitGroup
+
+	wg.Add(1)
 	go func() {
-		defer c.agentsWg.Done()
+		defer wg.Done()
 		for {
-			frame, ok := <-streamCh
+			frame, ok := <-readFrameChan
 			if !ok {
-				// канал закрыт, нужно закрыть и соединение
-				if err := udpConn.Close(); err != nil {
-					c.logger.Warn("во время закрытия udp соединения произошла ошибка", slog.Any("agent_mac", sourceMAC), slog.String("error", err.Error()))
-				}
-
-				if err := tcpConn.Close(); err != nil {
-					c.logger.Warn("во время закрытия tcp соединения произошла ошибка", slog.Any("agent_mac", sourceMAC), slog.String("error", err.Error()))
-				}
-
+				agent.Close("закрыт поток передачи кадров")
 				return
 			}
 
-			_, err := udpConn.WriteToUDPAddrPort(frame, from)
-			if err != nil {
-				c.logger.Warn("ошибка записи кадра в udp соединение", slog.Any("agent_mac", sourceMAC), slog.String("error", err.Error()))
-				continue
-			}
-
-			// регистрируем событие, что агент получит кадр
-			c.eventWriter.WriteEventWithoutLost(events.Event{
-				MAC: sourceMAC,
-				Payload: events.AgentOutcomeFrame{
-					Frame: frame,
-				},
-			})
-		}
-	}()
-
-	// чтение
-	c.agentsWg.Add(1)
-	go func() {
-		defer c.agentsWg.Done()
-		defer c.virtualNetwork.ReleaseSubnet(virtualIP)
-		defer c.eventWriter.WriteEventWithLost(agentDisconnectedEvent)
-		for {
-			buf := make([]byte, c.mtu+FrameAdditionalSize)
-			bytes, err := udpConn.Read(buf)
-			if err != nil {
-				if errors.Is(err, net.ErrClosed) {
-					return
-				}
-				c.logger.Warn("ошибка чтения кадра из udp соединения", slog.Any("agent_mac", sourceMAC), slog.String("error", err.Error()))
-				continue
-			}
-
-			frame := buf[:bytes]
-
-			// регистрируем событие, что от агента пришел кадр
+			c.ForwardFrame(agent.MAC, frame)
 			c.eventWriter.WriteEventWithLost(events.Event{
-				MAC: sourceMAC,
+				MAC: agent.MAC,
 				Payload: events.AgentIncomeFrame{
 					Frame: frame,
 				},
 			})
-
-			c.ForwardFrame(sourceMAC, frame)
 		}
 	}()
 
-	// потом отправляем подтверждение сопряжения
-
-	// регистрируем нового агента в сети
-	c.agentsMu.Lock()
-	agentCh, ok := c.agents[sourceMAC]
-	if ok {
-		close(agentCh)
-	}
-
-	c.agents[sourceMAC] = streamCh
-	c.agentsMu.Unlock()
-
-	linkConfirm := LinkConfirm{
-		LinkKey: instructions.LinkKey,
-	}
-
-	if err := encoder.Encode(linkConfirm); err != nil {
-		c.logger.Warn("ошибка отправки подтверждения сопряжения", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
-
-		// снимаем регистрацию
-		c.agentsMu.Lock()
-		if current, ok := c.agents[sourceMAC]; ok && current == streamCh {
-			delete(c.agents, sourceMAC)
-		}
-		close(streamCh)
-		c.agentsMu.Unlock()
-		return
-	}
-
-	if err := tcpConn.SetWriteDeadline(time.Time{}); err != nil {
-		c.logger.Warn("ошибка сброса дедлайна отправки пакета tcp соединения", slog.String("error", err.Error()))
-		tcpConn.Close()
-		udpConn.Close()
-		c.virtualNetwork.ReleaseSubnet(virtualIP)
-
-		// снимаем регистрацию
-		c.agentsMu.Lock()
-		if current, ok := c.agents[sourceMAC]; ok && current == streamCh {
-			delete(c.agents, sourceMAC)
-		}
-		close(streamCh)
-		c.agentsMu.Unlock()
-		return
-	}
-
-	c.logger.Info("агент подключен", slog.String("virtual_ip", instructions.VirtualIP))
-
-	// регистрируем событие, что подключился новый агент
-	c.eventWriter.WriteEventWithoutLost(agentConnectedEvent)
-
-	c.agentsWg.Add(1)
+	wg.Add(1)
 	go func() {
-		defer c.agentsWg.Done()
+		defer wg.Done()
 		for {
-			buf := make([]byte, c.mtu+FrameAdditionalSize)
-			bytes, err := tcpConn.Read(buf)
-			if err != nil {
-				if errors.Is(err, net.ErrClosed) || errors.Is(err, io.EOF) {
-					c.agentsMu.Lock()
-					if current, ok := c.agents[sourceMAC]; ok && current == streamCh {
-						close(current)
-						delete(c.agents, sourceMAC)
-					}
-					c.agentsMu.Unlock()
+			command, ok := <-readCommandChan
+			if !ok {
+				agent.Close("закрыт поток передачи команд")
+				return
+			}
 
-					c.logger.Info("агент отключен", slog.String("virtual_ip", virtualIP.String()))
+			c.logger.Warn("пришла неизвестная команда от агента", slog.Any("MAC", agent.MAC), slog.String("command", fmt.Sprintf("%T", command.Payload)))
+		}
+	}()
+
+	c.registerAgent(agent)
+
+	// сообщаем агенту, что сопряжение успешно, можно слать и принимать данные
+	if err := agent.ConfirmLink(linkKey); err != nil {
+		c.logger.Warn("не удалось завершить сопряжение", slog.Any("error", err))
+		c.unregisterAgent(agent)
+		return
+	}
+
+	// агент успешно зарегестрирован
+	c.eventWriter.WriteEventWithoutLost(agentConnectedEvent)
+	c.logger.Info("агент подключен", slog.String("MAC", net.HardwareAddr(agent.MAC[:]).String()))
+	defer func() {
+		c.unregisterAgent(agent)
+		c.eventWriter.WriteEventWithoutLost(agentDisconnectedEvent)
+		c.logger.Info("агент отключен", slog.String("MAC", net.HardwareAddr(agent.MAC[:]).String()), slog.String("причина", agent.CloseReason()))
+	}()
+
+	// после успешной регистрации агента
+	// будем слать ему ping для проверки и
+	// для справки
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			start := time.Now()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+
+			err := agent.Ping(ctx)
+			end := time.Since(start)
+
+			cancel()
+
+			if err != nil {
+				if errors.Is(err, context.DeadlineExceeded) {
+					agent.Close("нет ответа на ping 10 секунд")
 					return
 				}
 
-				slog.Warn("произошла ошибка при чтении данных из tcp соединения", slog.Any("error", err))
+				if errors.Is(err, a.AgentErrStoped) {
+					return
+				}
+
 				continue
 			}
 
-			pack := buf[:bytes]
+			c.eventWriter.WriteEventWithLost(
+				events.Event{
+					MAC: agent.MAC,
+					Payload: events.Ping{
+						Duration: end,
+					},
+				},
+			)
 
-			c.logger.Warn("пришел tcp пакет; общение по tcp пока не реализовано, обработан не будет.", slog.String("packet", string(pack)))
+			select {
+			case <-agent.Done():
+				return
+			case <-time.After(PingRequestRate):
+			}
 		}
+
 	}()
+
+	wg.Wait()
+}
+
+func (c *Core) registerAgent(a *agent.Agent) {
+	c.agentsMu.Lock()
+	defer c.agentsMu.Unlock()
+
+	agent, ok := c.agents[a.MAC]
+	if ok {
+		agent.Close("подключается агент с таким же MAC")
+	}
+
+	c.agents[a.MAC] = a
+}
+
+func (c *Core) unregisterAgent(a *agent.Agent) {
+	c.agentsMu.Lock()
+	defer c.agentsMu.Unlock()
+
+	if current, ok := c.agents[a.MAC]; ok && current == a {
+		delete(c.agents, a.MAC)
+	}
+
+	a.Close("агент отключен")
 }

@@ -109,6 +109,7 @@ type AgentData struct {
 	IncomingFramesPerSecond  int32                  `protobuf:"varint,4,opt,name=incoming_frames_per_second,json=incomingFramesPerSecond,proto3" json:"incoming_frames_per_second,omitempty"`
 	TotalOutcomingFrames     int64                  `protobuf:"varint,5,opt,name=total_outcoming_frames,json=totalOutcomingFrames,proto3" json:"total_outcoming_frames,omitempty"`
 	OutcomingFramesPerSecond int32                  `protobuf:"varint,6,opt,name=outcoming_frames_per_second,json=outcomingFramesPerSecond,proto3" json:"outcoming_frames_per_second,omitempty"`
+	Ping                     int32                  `protobuf:"varint,7,opt,name=ping,proto3" json:"ping,omitempty"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -185,27 +186,34 @@ func (x *AgentData) GetOutcomingFramesPerSecond() int32 {
 	return 0
 }
 
-type WatchFrameRequest struct {
+func (x *AgentData) GetPing() int32 {
+	if x != nil {
+		return x.Ping
+	}
+	return 0
+}
+
+type WatchFramesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MAC           []byte                 `protobuf:"bytes,1,opt,name=MAC,proto3" json:"MAC,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *WatchFrameRequest) Reset() {
-	*x = WatchFrameRequest{}
+func (x *WatchFramesRequest) Reset() {
+	*x = WatchFramesRequest{}
 	mi := &file_monitoring_monitoring_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *WatchFrameRequest) String() string {
+func (x *WatchFramesRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*WatchFrameRequest) ProtoMessage() {}
+func (*WatchFramesRequest) ProtoMessage() {}
 
-func (x *WatchFrameRequest) ProtoReflect() protoreflect.Message {
+func (x *WatchFramesRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_monitoring_monitoring_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -217,39 +225,43 @@ func (x *WatchFrameRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use WatchFrameRequest.ProtoReflect.Descriptor instead.
-func (*WatchFrameRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use WatchFramesRequest.ProtoReflect.Descriptor instead.
+func (*WatchFramesRequest) Descriptor() ([]byte, []int) {
 	return file_monitoring_monitoring_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *WatchFrameRequest) GetMAC() []byte {
+func (x *WatchFramesRequest) GetMAC() []byte {
 	if x != nil {
 		return x.MAC
 	}
 	return nil
 }
 
-type FormatedFrame struct {
+type FrameData struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Frame         string                 `protobuf:"bytes,1,opt,name=frame,proto3" json:"frame,omitempty"`
+	Source        string                 `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
+	Destination   string                 `protobuf:"bytes,2,opt,name=destination,proto3" json:"destination,omitempty"`
+	Protocol      string                 `protobuf:"bytes,3,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	Length        uint32                 `protobuf:"varint,4,opt,name=length,proto3" json:"length,omitempty"`
+	Info          string                 `protobuf:"bytes,5,opt,name=info,proto3" json:"info,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *FormatedFrame) Reset() {
-	*x = FormatedFrame{}
+func (x *FrameData) Reset() {
+	*x = FrameData{}
 	mi := &file_monitoring_monitoring_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *FormatedFrame) String() string {
+func (x *FrameData) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*FormatedFrame) ProtoMessage() {}
+func (*FrameData) ProtoMessage() {}
 
-func (x *FormatedFrame) ProtoReflect() protoreflect.Message {
+func (x *FrameData) ProtoReflect() protoreflect.Message {
 	mi := &file_monitoring_monitoring_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -261,14 +273,42 @@ func (x *FormatedFrame) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use FormatedFrame.ProtoReflect.Descriptor instead.
-func (*FormatedFrame) Descriptor() ([]byte, []int) {
+// Deprecated: Use FrameData.ProtoReflect.Descriptor instead.
+func (*FrameData) Descriptor() ([]byte, []int) {
 	return file_monitoring_monitoring_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *FormatedFrame) GetFrame() string {
+func (x *FrameData) GetSource() string {
 	if x != nil {
-		return x.Frame
+		return x.Source
+	}
+	return ""
+}
+
+func (x *FrameData) GetDestination() string {
+	if x != nil {
+		return x.Destination
+	}
+	return ""
+}
+
+func (x *FrameData) GetProtocol() string {
+	if x != nil {
+		return x.Protocol
+	}
+	return ""
+}
+
+func (x *FrameData) GetLength() uint32 {
+	if x != nil {
+		return x.Length
+	}
+	return 0
+}
+
+func (x *FrameData) GetInfo() string {
+	if x != nil {
+		return x.Info
 	}
 	return ""
 }
@@ -281,7 +321,7 @@ const file_monitoring_monitoring_proto_rawDesc = "" +
 	"monitoring\"\x15\n" +
 	"\x13WatchMonitorRequest\"<\n" +
 	"\vMonitorData\x12-\n" +
-	"\x06agents\x18\x01 \x03(\v2\x15.monitoring.AgentDataR\x06agents\"\xa2\x02\n" +
+	"\x06agents\x18\x01 \x03(\v2\x15.monitoring.AgentDataR\x06agents\"\xb6\x02\n" +
 	"\tAgentData\x12\x10\n" +
 	"\x03MAC\x18\x01 \x01(\fR\x03MAC\x12\x1d\n" +
 	"\n" +
@@ -289,15 +329,20 @@ const file_monitoring_monitoring_proto_rawDesc = "" +
 	"\x15total_incoming_frames\x18\x03 \x01(\x03R\x13totalIncomingFrames\x12;\n" +
 	"\x1aincoming_frames_per_second\x18\x04 \x01(\x05R\x17incomingFramesPerSecond\x124\n" +
 	"\x16total_outcoming_frames\x18\x05 \x01(\x03R\x14totalOutcomingFrames\x12=\n" +
-	"\x1boutcoming_frames_per_second\x18\x06 \x01(\x05R\x18outcomingFramesPerSecond\"%\n" +
-	"\x11WatchFrameRequest\x12\x10\n" +
-	"\x03MAC\x18\x01 \x01(\fR\x03MAC\"%\n" +
-	"\rFormatedFrame\x12\x14\n" +
-	"\x05frame\x18\x01 \x01(\tR\x05frame2\x84\x02\n" +
+	"\x1boutcoming_frames_per_second\x18\x06 \x01(\x05R\x18outcomingFramesPerSecond\x12\x12\n" +
+	"\x04ping\x18\a \x01(\x05R\x04ping\"&\n" +
+	"\x12WatchFramesRequest\x12\x10\n" +
+	"\x03MAC\x18\x01 \x01(\fR\x03MAC\"\x8d\x01\n" +
+	"\tFrameData\x12\x16\n" +
+	"\x06source\x18\x01 \x01(\tR\x06source\x12 \n" +
+	"\vdestination\x18\x02 \x01(\tR\vdestination\x12\x1a\n" +
+	"\bprotocol\x18\x03 \x01(\tR\bprotocol\x12\x16\n" +
+	"\x06length\x18\x04 \x01(\rR\x06length\x12\x12\n" +
+	"\x04info\x18\x05 \x01(\tR\x04info2\xfe\x01\n" +
 	"\x11MonitoringService\x12J\n" +
-	"\fWatchMonitor\x12\x1f.monitoring.WatchMonitorRequest\x1a\x17.monitoring.MonitorData0\x01\x12P\n" +
-	"\x12WatchIncomingFrame\x12\x1d.monitoring.WatchFrameRequest\x1a\x19.monitoring.FormatedFrame0\x01\x12Q\n" +
-	"\x13WatchOutcomingFrame\x12\x1d.monitoring.WatchFrameRequest\x1a\x19.monitoring.FormatedFrame0\x01B?Z=github.com/anCreny/vln-core/internal/contracts/gen/monitoringb\x06proto3"
+	"\fWatchMonitor\x12\x1f.monitoring.WatchMonitorRequest\x1a\x17.monitoring.MonitorData0\x01\x12M\n" +
+	"\x12WatchIncomingFrame\x12\x1e.monitoring.WatchFramesRequest\x1a\x15.monitoring.FrameData0\x01\x12N\n" +
+	"\x13WatchOutcomingFrame\x12\x1e.monitoring.WatchFramesRequest\x1a\x15.monitoring.FrameData0\x01B?Z=github.com/anCreny/vln-core/internal/contracts/gen/monitoringb\x06proto3"
 
 var (
 	file_monitoring_monitoring_proto_rawDescOnce sync.Once
@@ -316,17 +361,17 @@ var file_monitoring_monitoring_proto_goTypes = []any{
 	(*WatchMonitorRequest)(nil), // 0: monitoring.WatchMonitorRequest
 	(*MonitorData)(nil),         // 1: monitoring.MonitorData
 	(*AgentData)(nil),           // 2: monitoring.AgentData
-	(*WatchFrameRequest)(nil),   // 3: monitoring.WatchFrameRequest
-	(*FormatedFrame)(nil),       // 4: monitoring.FormatedFrame
+	(*WatchFramesRequest)(nil),  // 3: monitoring.WatchFramesRequest
+	(*FrameData)(nil),           // 4: monitoring.FrameData
 }
 var file_monitoring_monitoring_proto_depIdxs = []int32{
 	2, // 0: monitoring.MonitorData.agents:type_name -> monitoring.AgentData
 	0, // 1: monitoring.MonitoringService.WatchMonitor:input_type -> monitoring.WatchMonitorRequest
-	3, // 2: monitoring.MonitoringService.WatchIncomingFrame:input_type -> monitoring.WatchFrameRequest
-	3, // 3: monitoring.MonitoringService.WatchOutcomingFrame:input_type -> monitoring.WatchFrameRequest
+	3, // 2: monitoring.MonitoringService.WatchIncomingFrame:input_type -> monitoring.WatchFramesRequest
+	3, // 3: monitoring.MonitoringService.WatchOutcomingFrame:input_type -> monitoring.WatchFramesRequest
 	1, // 4: monitoring.MonitoringService.WatchMonitor:output_type -> monitoring.MonitorData
-	4, // 5: monitoring.MonitoringService.WatchIncomingFrame:output_type -> monitoring.FormatedFrame
-	4, // 6: monitoring.MonitoringService.WatchOutcomingFrame:output_type -> monitoring.FormatedFrame
+	4, // 5: monitoring.MonitoringService.WatchIncomingFrame:output_type -> monitoring.FrameData
+	4, // 6: monitoring.MonitoringService.WatchOutcomingFrame:output_type -> monitoring.FrameData
 	4, // [4:7] is the sub-list for method output_type
 	1, // [1:4] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name

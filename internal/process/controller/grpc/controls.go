@@ -2,6 +2,7 @@ package grpc
 
 import (
 	"context"
+	"net/netip"
 
 	"github.com/anCreny/vln-core/internal/contracts/gen/controls"
 	"google.golang.org/grpc/status"
@@ -10,21 +11,25 @@ import (
 type ControlsServiceServer struct {
 	controls.UnimplementedControlsServiceServer
 
-	shutdown func()
+	virtualNetwork netip.Prefix
+	shutdown       func()
 }
 
-func NewControlsServiceServer(shutdown func()) *ControlsServiceServer {
+func NewControlsServiceServer(virtualNetwork netip.Prefix, shutdown func()) *ControlsServiceServer {
 	return &ControlsServiceServer{
-		shutdown: shutdown,
+		virtualNetwork: virtualNetwork,
+		shutdown:       shutdown,
 	}
 }
 
-func (c *ControlsServiceServer) Touch(ctx context.Context, req *controls.TouchRequest) (*controls.TouchResponse, error) {
+func (c *ControlsServiceServer) GetStatus(ctx context.Context, req *controls.GetStatusRequest) (*controls.GetStatusResponse, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, status.FromContextError(err).Err()
 	}
 
-	return &controls.TouchResponse{}, nil
+	return &controls.GetStatusResponse{
+		VirtualNetwork: c.virtualNetwork.String(),
+	}, nil
 }
 
 func (c *ControlsServiceServer) Shutdown(ctx context.Context, req *controls.ShutdownRequest) (*controls.ShutdownResponse, error) {

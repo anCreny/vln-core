@@ -1,6 +1,9 @@
 package events
 
-import "net/netip"
+import (
+	"net/netip"
+	"time"
+)
 
 // событие, передаваемое через систему
 type Event struct {
@@ -35,21 +38,14 @@ type AgentOutcomeFrame struct {
 	Frame []byte
 }
 
-// пришел кадр от агента в отформатированном виде
-type AgentIncomeFrameString struct {
-	FrameStr string
-}
-
-// отправлен кадр агенту в отформатированном виде
-type AgentOutcomeFrameString struct {
-	FrameStr string
-}
-
+// аналитика обновлена
 type AgentDataUpdated struct {
 	Agents []AgentData
 }
 
 // данные о состоянии подключенного агента обновлены
+//
+// НЕ СОБЫТИЕ
 type AgentData struct {
 	MAC                [6]byte
 	VirtualIP          string
@@ -57,4 +53,10 @@ type AgentData struct {
 	IncomingPerSecond  int32
 	TotalOutcoming     int64
 	OutcomingPerSecond int32
+	Ping               int32
+}
+
+// Событие об успешно проведенном Ping с агентом
+type Ping struct {
+	Duration time.Duration
 }

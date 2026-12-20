@@ -19,15 +19,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ControlsService_Touch_FullMethodName    = "/controls.ControlsService/Touch"
-	ControlsService_Shutdown_FullMethodName = "/controls.ControlsService/Shutdown"
+	ControlsService_GetStatus_FullMethodName = "/controls.ControlsService/GetStatus"
+	ControlsService_Shutdown_FullMethodName  = "/controls.ControlsService/Shutdown"
 )
 
 // ControlsServiceClient is the client API for ControlsService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ControlsServiceClient interface {
-	Touch(ctx context.Context, in *TouchRequest, opts ...grpc.CallOption) (*TouchResponse, error)
+	GetStatus(ctx context.Context, in *GetStatusRequest, opts ...grpc.CallOption) (*GetStatusResponse, error)
 	Shutdown(ctx context.Context, in *ShutdownRequest, opts ...grpc.CallOption) (*ShutdownResponse, error)
 }
 
@@ -39,10 +39,10 @@ func NewControlsServiceClient(cc grpc.ClientConnInterface) ControlsServiceClient
 	return &controlsServiceClient{cc}
 }
 
-func (c *controlsServiceClient) Touch(ctx context.Context, in *TouchRequest, opts ...grpc.CallOption) (*TouchResponse, error) {
+func (c *controlsServiceClient) GetStatus(ctx context.Context, in *GetStatusRequest, opts ...grpc.CallOption) (*GetStatusResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TouchResponse)
-	err := c.cc.Invoke(ctx, ControlsService_Touch_FullMethodName, in, out, cOpts...)
+	out := new(GetStatusResponse)
+	err := c.cc.Invoke(ctx, ControlsService_GetStatus_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +63,7 @@ func (c *controlsServiceClient) Shutdown(ctx context.Context, in *ShutdownReques
 // All implementations must embed UnimplementedControlsServiceServer
 // for forward compatibility.
 type ControlsServiceServer interface {
-	Touch(context.Context, *TouchRequest) (*TouchResponse, error)
+	GetStatus(context.Context, *GetStatusRequest) (*GetStatusResponse, error)
 	Shutdown(context.Context, *ShutdownRequest) (*ShutdownResponse, error)
 	mustEmbedUnimplementedControlsServiceServer()
 }
@@ -75,8 +75,8 @@ type ControlsServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedControlsServiceServer struct{}
 
-func (UnimplementedControlsServiceServer) Touch(context.Context, *TouchRequest) (*TouchResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method Touch not implemented")
+func (UnimplementedControlsServiceServer) GetStatus(context.Context, *GetStatusRequest) (*GetStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetStatus not implemented")
 }
 func (UnimplementedControlsServiceServer) Shutdown(context.Context, *ShutdownRequest) (*ShutdownResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Shutdown not implemented")
@@ -102,20 +102,20 @@ func RegisterControlsServiceServer(s grpc.ServiceRegistrar, srv ControlsServiceS
 	s.RegisterService(&ControlsService_ServiceDesc, srv)
 }
 
-func _ControlsService_Touch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(TouchRequest)
+func _ControlsService_GetStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetStatusRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ControlsServiceServer).Touch(ctx, in)
+		return srv.(ControlsServiceServer).GetStatus(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ControlsService_Touch_FullMethodName,
+		FullMethod: ControlsService_GetStatus_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ControlsServiceServer).Touch(ctx, req.(*TouchRequest))
+		return srv.(ControlsServiceServer).GetStatus(ctx, req.(*GetStatusRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -146,8 +146,8 @@ var ControlsService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*ControlsServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "Touch",
-			Handler:    _ControlsService_Touch_Handler,
+			MethodName: "GetStatus",
+			Handler:    _ControlsService_GetStatus_Handler,
 		},
 		{
 			MethodName: "Shutdown",

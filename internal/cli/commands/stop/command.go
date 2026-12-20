@@ -38,7 +38,7 @@ func Command(scope *transient.Scope) *cobra.Command {
 
 			go func() {
 				for {
-					err := scope.Client.Touch(touchContext)
+					_, err := scope.Client.GetStatus(touchContext)
 					if err != nil {
 						if status.Code(err) == codes.Unavailable {
 							close(coreClosed)

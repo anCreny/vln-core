@@ -7,7 +7,7 @@ import (
 
 func Print(s string) {
 	for _, r := range s {
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(50 * time.Millisecond)
 		fmt.Printf("%c", r)
 	}
 }

@@ -6,8 +6,8 @@ option go_package = "github.com/anCreny/vln-core/internal/contracts/gen/monitori
 
 service MonitoringService {
   rpc WatchMonitor (WatchMonitorRequest) returns (stream MonitorData);
-  rpc WatchIncomingFrame (WatchFrameRequest) returns (stream FormatedFrame);
-  rpc WatchOutcomingFrame (WatchFrameRequest) returns (stream FormatedFrame);
+  rpc WatchIncomingFrame (WatchFramesRequest) returns (stream FrameData);
+  rpc WatchOutcomingFrame (WatchFramesRequest) returns (stream FrameData);
 }
 
 message WatchMonitorRequest {}
@@ -23,12 +23,17 @@ message AgentData {
   int32 incoming_frames_per_second = 4;
   int64 total_outcoming_frames = 5;
   int32 outcoming_frames_per_second = 6;
+  int32 ping = 7;
 }
 
-message WatchFrameRequest {
+message WatchFramesRequest {
   bytes MAC = 1;
 }
 
-message FormatedFrame {
-  string frame = 1;
+message FrameData {
+  string source = 1;
+  string destination = 2;
+  string protocol = 3;
+  uint32 length = 4;
+  string info = 5;
 }

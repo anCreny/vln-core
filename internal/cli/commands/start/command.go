@@ -46,7 +46,7 @@ func Command(scope *transient.Scope) *cobra.Command {
 			defer startLock.Close()
 
 			// проверим не запущен ли сервер
-			err := scope.Client.Touch(context.Background())
+			_, err := scope.Client.GetStatus(context.Background())
 			if err != nil {
 				if status.Code(err) != codes.Unavailable {
 					return fmt.Errorf("ошибка проверки жизни ЯДРА: %w", err)
@@ -108,10 +108,13 @@ func Command(scope *transient.Scope) *cobra.Command {
 			touchContext, cancel := context.WithCancel(context.Background())
 			defer cancel()
 
+			var coreStatus entity.CoreStatus
+
 			go func() {
 				for {
-					err := scope.Client.Touch(touchContext)
+					st, err := scope.Client.GetStatus(touchContext)
 					if err == nil {
+						coreStatus = st
 						close(coreStarted)
 						return
 					}
@@ -141,10 +144,11 @@ func Command(scope *transient.Scope) *cobra.Command {
 			}
 
 			config := entity.Config{
-				TCPPort:     childPort,
-				LogFilePath: finalLogFilePath,
-				Debug:       childDebug,
-				MTU:         childMTU,
+				TCPPort:        childPort,
+				LogFilePath:    finalLogFilePath,
+				Debug:          childDebug,
+				MTU:            childMTU,
+				VirtualNetwork: coreStatus.VirtualNetwork,
 			}
 
 			if err := json.NewEncoder(configFile).Encode(config); err != nil {

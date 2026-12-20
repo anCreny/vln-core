@@ -1,26 +1,31 @@
 package controlsclient
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/anCreny/vln-core/internal/contracts/gen/controls"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
-func (c *Controls) Shutdown(ctx context.Context) error {
-	_, err := c.client.Shutdown(ctx, &controls.ShutdownRequest{})
-	if err != nil {
-		return fmt.Errorf("ошибка при запросе остановке ядра: %w", err)
-	}
-
-	return nil
+type Controls struct {
+	client controls.ControlsServiceClient
+	conn   *grpc.ClientConn
 }
 
-func (c *Controls) Touch(ctx context.Context) error {
-	_, err := c.client.Touch(ctx, &controls.TouchRequest{})
+func NewClient(addr string) (*Controls, error) {
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return fmt.Errorf("ошибка при прикосновении к ядру: %w", err)
+		return nil, fmt.Errorf("не удалось создать GRPC клиент: %w", err)
 	}
 
-	return nil
+	controlsClient := controls.NewControlsServiceClient(conn)
+	return &Controls{
+		client: controlsClient,
+		conn:   conn,
+	}, nil
+}
+
+func (c *Controls) Close() {
+	c.conn.Close()
 }

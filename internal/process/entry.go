@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/anCreny/vln-core/internal/contracts/variables"
@@ -25,12 +26,12 @@ const (
 
 func Run(port string, mtu int, debug bool) {
 
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
 	// проверяем порт
 	if !isValidPort(port) {
-		fmt.Printf("был задан порт неверного формата '%s', был установлен стандартный порт '%s' \n", port, DefaultPort)
+		fmt.Printf("был задан порт неверного формата '%s', будет установлен стандартный порт '%s' \n", port, DefaultPort)
 		port = DefaultPort
 	}
 
@@ -105,7 +106,7 @@ func Run(port string, mtu int, debug bool) {
 
 	// формирование grpc сервера
 	monitoringGRPCPart := grpc.NewMonitoringServiceServer(grpcEventSystem, monitor)
-	controlsGRPCPart := grpc.NewControlsServiceServer(func() {
+	controlsGRPCPart := grpc.NewControlsServiceServer(virtualNetworkModule.Network, func() {
 		logger.Info("пришел запрос на остановку ядра через GRPC")
 		cancel()
 	})
@@ -132,6 +133,7 @@ func Run(port string, mtu int, debug bool) {
 	logger.Info("ядро успешно запущено", slog.String("port", port))
 
 	<-ctx.Done()
+	logger.Info("завершаю работу ядра...")
 
 	// останавливаем работу с агентами (прием/перенаправление)
 	core.Close()

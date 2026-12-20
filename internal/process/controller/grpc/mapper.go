@@ -13,5 +13,6 @@ func MapAgentData(data events.AgentData) *monitoring.AgentData {
 		TotalOutcomingFrames:     data.TotalOutcoming,
 		IncomingFramesPerSecond:  data.IncomingPerSecond,
 		OutcomingFramesPerSecond: data.OutcomingPerSecond,
+		Ping:                     data.Ping,
 	}
 }

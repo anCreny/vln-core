@@ -77,7 +77,9 @@ func (es *EventSystem) WriteEventWithoutLost(e Event) error {
 	select {
 	case <-es.stop:
 		return ErrSystemExit
-	case es.buffer <- e:
-		return nil
+	default:
 	}
+
+	es.buffer <- e
+	return nil
 }
